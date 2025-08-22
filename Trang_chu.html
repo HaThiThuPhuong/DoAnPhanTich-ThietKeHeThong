@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phần Mềm Quản Lý Thư Viện</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f5;
+        }
+        /* Thanh điều hướng trên cùng */
+        .navbar {
+            background-color: #2b3e50;
+            color: #fff;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 {
+            font-size: 18px;
+            margin: 0;
+        }
+        .navbar ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+        }
+        .navbar ul li {
+            margin-left: 20px;
+        }
+        .navbar ul li a {
+            color: #fff;
+            text-decoration: none;
+            padding: 5px 10px;
+        }
+        .active {
+            background-color: #888f97;
+            color: #fff;
+        }
+
+        /* Bố cục chung */
+        .container {
+            display: none; /* Ẩn nội dung chính khi chưa đăng nhập */
+            height: calc(100vh - 60px);
+        }
+
+        /* Thanh bên trái */
+        .sidebar {
+            width: 250px;
+            background-color: #d9e2ef;
+            padding: 10px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+        .sidebar h2 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+        }
+        .sidebar ul li {
+            margin-bottom: 10px;
+        }
+        .sidebar ul li a {
+            text-decoration: none;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Khu vực nội dung chính */
+        .main-content {
+            flex-grow: 1;
+            padding: 20px;
+            background-color: #fff;
+        }
+        .main-content img {
+            width: 100%;
+            height: auto;
+            border: 1px solid #ccc;
+        }
+
+        .borrow-form, .return-form {
+            background-color: #fff;
+            width: 400px;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+        .borrow-form h2, .return-form h2 {
+            color: #2b3e50;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .borrow-form label, .return-form label {
+            font-size: 14px;
+            color: #333;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .borrow-form input[type="text"], .borrow-form input[type="date"], 
+        .return-form input[type="text"], .return-form input[type="date"] {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .borrow-form button, .return-form button {
+            width: 100%;
+            padding: 10px;
+            background-color: #2b3e50;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .borrow-form button:hover, .return-form button:hover {
+            background-color: #1d2e40;
+        }
+
+        /* Bảng danh sách đầu sách */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table th, table td {
+            padding: 12px;
+            border: 1px solid #ccc;
+            text-align: center;
+        }
+        table th {
+            background-color: #2b3e50;
+            color: #fff;
+        }
+        table td button {
+            padding: 5px 10px;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        table td button:hover {
+            background-color: #d32f2f;
+        }
+
+        /* Form đăng nhập */
+        .login-form {
+            display: block; /* Hiển thị form đăng nhập khi chưa đăng nhập */
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            padding: 20px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            width: 300px;
+            z-index: 1000;
+        }
+        .login-form h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #2b3e50;
+        }
+        .login-form label {
+            font-size: 14px;
+            color: #333;
+        }
+        .login-form input[type="text"],
+        .login-form input[type="password"] {
+            width: 100%;
+            padding: 8px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .login-form button {
+            width: 100%;
+            padding: 10px;
+            background-color: #2b3e50;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .login-form button:hover {
+            background-color: #1d2e40;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Form đăng nhập -->
+    <div class="login-form" id="loginForm">
+        <h2>Đăng Nhập</h2>
+        <form onsubmit="return login()">
+            <label for="username">Tên đăng nhập</label>
+            <input type="text" id="username" name="username" required>
+            
+            <label for="password">Mật khẩu</label>
+            <input type="password" id="password" name="password" required>
+            
+            <button type="submit">Đăng nhập</button>
+        </form>
+    </div>
+
+    <!-- Thanh điều hướng trên cùng -->
+    <div class="navbar">
+        <h1>PHẦN MỀM QUẢN LÝ THƯ VIỆN - LIBRARY SOFTWARE</h1>
+        <ul>
+            <li><a href="#">Hệ thống</a></li>
+            <li><a href="#">Danh mục</a></li>
+            <li><a href="#">Hồ sơ sách</a></li>
+            <li><a href="#">Quản lý độc giả</a></li>
+            <li><a href="#">Quản lý mượn trả</a></li>
+            <li><a href="#">Báo cáo/Thống kê</a></li>
+            <li><a href="#">Trợ giúp</a></li>
+        </ul>
+    </div>
+
+    <!-- Container chính -->
+    <div class="container" id="mainContent">
+        <!-- Thanh bên trái -->
+        <div class="sidebar">
+            <h2>Quản lý sách</h2>
+            <ul>
+                <li><a href="#"  onclick="showForm('bookList')">Quản lý đầu sách</a></li>
+                <li><a href="#">Quản lý bản sao</a></li>
+                <li><a href="#">Quản lý chuyên ngành</a></li>
+            </ul>
+
+            <h2>Quản lý thẻ thư viện</h2>
+            <ul>
+                <li><a href="#">Đăng ký thẻ thư viện cho độc giả</a></li>
+                <li><a href="#">Sửa thông tin thẻ thư viện</a></li>
+                <li><a href="#">Xoá thẻ thư viện</a></li>
+            </ul>
+
+            <h2>Quản lý mượn trả</h2>
+            <ul>
+                <li><a href="#" onclick="showForm('borrow')">Mượn tài liệu</a></li>
+                <li><a href="#" onclick="showForm('return')">Trả tài liệu</a></li>
+                <li><a href="#">Quản lý mượn trả sách</a></li>
+            </ul>
+
+            <h2>Báo cáo thống kê</h2>
+            <ul>
+                <li><a href="#" >Báo cáo các đầu sách mượn nhiều nhất</a></li>
+                <li><a href="#">Báo cáo những độc giả chưa trả sách</a></li>
+            </ul>
+        </div>
+
+        <!-- Nội dung chính -->
+        <div class="main-content">
+            <img src="./background.jpg" alt="Thư viện" id="libraryImage">
+            <div class="bookList-form" id="bookListForm">
+                <h2>Danh Sách Đầu Sách</h2>
+                <button onclick="showForm('add')">Thêm Đầu Sách</button>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mã Sách</th>
+                            <th>Tên Sách</th>
+                            <th>Tác Giả</th>
+                            <th>Ngày Xuất Bản</th>
+                            <th>Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>001</td>
+                            <td>Học Lập Trình C#</td>
+                            <td>Nguyễn Văn A</td>
+                            <td>2020-01-15</td>
+                            <td>
+                                <button onclick="showForm('edit', 1)">Sửa</button>
+                                <button onclick="deleteBook(1)">Xóa</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>002</td>
+                            <td>Java For Beginners</td>
+                            <td>Trần Văn B</td>
+                            <td>2021-05-20</td>
+                            <td>
+                                <button onclick="showForm('edit', 2)">Sửa</button>
+                                <button onclick="deleteBook(2)">Xóa</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+        
+                <!-- Form thêm đầu sách -->
+                <div class="book-form" id="bookForm">
+                    <h2>Thêm Đầu Sách</h2>
+                    <form action="/submit_book" method="post">
+                        <label for="bookID">Mã Sách:</label>
+                        <input type="text" id="bookID" name="bookID" required>
+        
+                        <label for="bookTitle">Tên Sách:</label>
+                        <input type="text" id="bookTitle" name="bookTitle" required>
+        
+                        <label for="author">Tác Giả:</label>
+                        <input type="text" id="author" name="author" required>
+        
+                        <label for="publishDate">Ngày Xuất Bản:</label>
+                        <input type="date" id="publishDate" name="publishDate" required>
+        
+                        <button type="submit">Thêm Đầu Sách</button>
+                    </form>
+                </div>
+        
+                <!-- Form sửa đầu sách -->
+                <div class="edit-book-form" id="editBookForm">
+                    <h2>Sửa Đầu Sách</h2>
+                    <form action="/submit_edit_book" method="post">
+                        <label for="editBookID">Mã Sách:</label>
+                        <input type="text" id="editBookID" name="editBookID" required>
+        
+                        <label for="editBookTitle">Tên Sách:</label>
+                        <input type="text" id="editBookTitle" name="editBookTitle" required>
+        
+                        <label for="editAuthor">Tác Giả:</label>
+                        <input type="text" id="editAuthor" name="editAuthor" required>
+        
+                        <label for="editPublishDate">Ngày Xuất Bản:</label>
+                        <input type="date" id="editPublishDate" name="editPublishDate" required>
+        
+                        <button type="submit">Cập Nhật</button>
+                    </form>
+                </div>
+            <button onclick="showForm('addBook')">Thêm Đầu Sách</button>
+            <div class="book-list-form" id="bookListForm">
+                <h2>Quản lý Đầu Sách</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mã Sách</th>
+                            <th>Tên Sách</th>
+                            <th>Tác Giả</th>
+                            <th>Ngày Xuất Bản</th>
+                            <th>Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>123</td>
+                            <td>Sách A</td>
+                            <td>Tác giả A</td>
+                            <td>01/01/2023</td>
+                            <td><button>Xoá</button></td>
+                        </tr>
+                        <tr>
+                            <td>124</td>
+                            <td>Sách B</td>
+                            <td>Tác giả B</td>
+                            <td>01/02/2023</td>
+                            <td><button>Xoá</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Form Mượn Sách -->
+        <div class="borrow-form" id="borrowForm">
+            <h2>Form Mượn Sách</h2>
+            <form action="/submit_borrow" method="post">
+                <label for="borrowerName">Tên Người Mượn:</label>
+                <input type="text" id="borrowerName" name="borrowerName" required>
+
+                <label for="cardNumber">Mã Số Thẻ:</label>
+                <input type="text" id="cardNumber" name="cardNumber" required>
+
+                <label for="bookID">Mã Sách:</label>
+                <input type="text" id="bookID" name="bookID" required>
+
+                <label for="bookTitle">Tên Sách:</label>
+                <input type="text" id="bookTitle" name="bookTitle" required>
+
+                <label for="borrowDate">Ngày Mượn:</label>
+                <input type="date" id="borrowDate" name="borrowDate" required>
+
+                <label for="returnDate">Ngày Trả Dự Kiến:</label>
+                <input type="date" id="returnDate" name="returnDate" required>
+
+                <button type="submit">Mượn Sách</button>
+            </form>
+        </div> 
+        <!-- Form Trả Sách -->
+        <div class="return-form" id="returnForm">
+            <h2>Form Trả Sách</h2>
+            <form action="/submit_return" method="post">
+                <label for="borrowerName">Tên Người Mượn:</label>
+                <input type="text" id="borrowerName" name="borrowerName" required>
+
+                <label for="cardNumber">Mã Số Thẻ:</label>
+                <input type="text" id="cardNumber" name="cardNumber" required>
+
+                <label for="bookID">Mã Sách:</label>
+                <input type="text" id="bookID" name="bookID" required>
+
+                <label for="bookTitle">Tên Sách:</label>
+                <input type="text" id="bookTitle" name="bookTitle" required>
+
+                <label for="bookTitle">Tình trạng sách:</label>
+                <input type="text" id="bookTitle" name="bookTitle" required>
+
+                <label for="returnDate">Ngày Trả:</label>
+                <input type="date" id="returnDate" name="returnDate" required>
+
+                <button type="submit">Xác Nhận Trả Sách</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+    <script>
+        function login() {
+            // Kiểm tra thông tin đăng nhập
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (username === "admin" && password === "12345") { // Thay "admin" và "12345" bằng thông tin đăng nhập thực tế
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('mainContent').style.display = 'flex';
+                return false; // Ngăn chặn hành vi submit mặc định của form
+            } else {
+                alert("Tên đăng nhập hoặc mật khẩu không đúng!");
+                return false;
+            }
+        }
+
+         // Chức năng hiển thị form mượn hoặc trả sách
+         function showForm(formType) {
+            document.getElementById("libraryImage").style.display = "none";
+            var bookListForm = document.getElementById('bookListForm');
+            var borrowForm = document.getElementById('borrowForm');
+            var returnForm = document.getElementById('returnForm');
+
+            bookListForm.style.display = 'none';
+            borrowForm.style.display = 'none';
+            returnForm.style.display = 'none';
+
+            if (formType === 'bookList') {
+                bookListForm.style.display = 'block';
+            } else if (formType === 'borrow') {
+                borrowForm.style.display = 'block';
+            } else if (formType === 'return') {
+                returnForm.style.display = 'block';
+            }
+        }
+        
+       
+    </script>
+</body>
+</html>
